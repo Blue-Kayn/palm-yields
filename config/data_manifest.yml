@@ -1,0 +1,17 @@
+datasets:
+  seven_palm_1bed:
+    path: "db/data/palm_jumeirah/seven_palm/seven_palm_1bed_2025-09-20.csv"
+    model: "UnitMetric"
+    mapping:
+      building: building
+      unit_type: unit_type
+      snapshot_on: snapshot_on
+      source: source
+      currency: currency
+      adr: ADR
+      occupancy_pct: Occupancy
+      bedrooms: Bedrooms
+      bathrooms: Bathrooms
+      accommodates: Accommodates
+      days_available: Days_Available
+      revenue_potential: Revenue_Potential

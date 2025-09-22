@@ -1,0 +1,104 @@
+<!-- Nicer card layout with fallbacks to valuation if snapshot missing -->
+<% lst  = @analysis.outputs_json.try(:[], "listing")    || {} %>
+<% snap = @analysis.outputs_json.try(:[], "snapshot")   || {} %>
+<% val  = @analysis.outputs_json.try(:[], "valuation")  || {} %>
+<% r2r  = @analysis.outputs_json.try(:[], "r2r_box")    || {} %>
+
+<% gross = (snap["mean"].to_i.nonzero? || val.try(:[], "gross_revenue").to_i) %>
+<% med_lo  = (snap["p25"] || val.dig("revenue_band","mid","lo")).to_i %>
+<% med_hi  = (snap["p75"] || val.dig("revenue_band","mid","hi")).to_i %>
+<% wide_lo = (snap["p10"] || val.dig("revenue_band","wide","lo")).to_i %>
+<% wide_hi = (snap["p90"] || val.dig("revenue_band","wide","hi")).to_i %>
+
+<div class="mx-auto max-w-4xl p-6">
+  <div class="rounded-2xl border p-5">
+    <div class="flex items-center gap-2">
+      <h2 class="text-xl font-semibold">Analysis</h2>
+      <span class="text-xs px-2 py-1 rounded-full bg-gray-100">r2r</span>
+      <span class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">
+        Credibility: Green
+      </span>
+    </div>
+
+    <p class="mt-2 text-sm text-gray-600">
+      <strong>Building:</strong>
+      <%= snap["building"].presence || @analysis.inputs_json.try(:[], "pf_building") || lst["building_guess"] || "—" %>
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+      <div>
+        <h3 class="text-sm text-gray-500">Revenue Range</h3>
+        <div class="mt-2">
+          <div class="text-xs text-gray-500">Median band (p25–p75)</div>
+          <div class="text-lg font-semibold">
+            AED <%= number_with_delimiter(med_lo) %> – AED <%= number_with_delimiter(med_hi) %>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-xs text-gray-500">Wide band (p10–p90)</div>
+          <div class="text-lg font-semibold">
+            AED <%= number_with_delimiter(wide_lo) %> – AED <%= number_with_delimiter(wide_hi) %>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-xs text-gray-500">Gross Revenue</div>
+        <div class="text-lg font-semibold">AED <%= number_with_delimiter(gross) %></div>
+
+        <div class="mt-4 border-t pt-4">
+          <h3 class="text-sm text-gray-500">Rent-to-Rent Breakdown</h3>
+          <div class="grid grid-cols-2 gap-y-2 mt-2">
+            <div>Annual Rent</div><div class="font-medium">AED <%= number_with_delimiter((r2r["annual_rent"] || 0).to_i) %></div>
+            <div>Platform Fee</div><div class="font-medium">AED <%= number_with_delimiter((r2r["platform_fee"] || 0).to_i) %></div>
+            <div>Ops Costs</div><div class="font-medium">AED <%= number_with_delimiter((r2r["ops_costs"] || 0).to_i) %></div>
+            <div>Furniture</div><div class="font-medium">AED <%= number_with_delimiter((r2r["furniture"] || 0).to_i) %></div>
+            <div>NOI</div><div class="font-semibold">AED <%= number_with_delimiter((r2r["noi"] || 0).to_i) %></div>
+            <div>Margin</div><div class="font-semibold"><%= number_with_precision((r2r["margin"] || 0.0).to_f, precision: 1) %>%</div>
+          </div>
+          <div class="mt-3">
+            <span class="text-sm"><strong>Feasible:</strong> <%= (val.try(:[], "feasible") == true || (r2r["noi"] || 0).to_i > 0) ? "Yes ✓" : "No ✗" %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Listing panel -->
+      <div class="rounded-xl border p-4">
+        <h3 class="text-sm font-semibold">Listing (PF/Bayut/Dubizzle)</h3>
+        <div class="mt-2 text-sm space-y-1">
+          <div><span class="text-gray-500">Source:</span> <%= lst["source"] || "—" %></div>
+          <div><span class="text-gray-500">URL:</span> <%= (link_to lst["url"], lst["url"], target: "_blank", rel: "noopener") if lst["url"].present? %></div>
+          <div><span class="text-gray-500">Building guess:</span> <%= lst["building_guess"] || "—" %></div>
+          <div><span class="text-gray-500">Bedrooms:</span> <%= lst["bedrooms_guess"] || "—" %></div>
+          <div><span class="text-gray-500">Bathrooms:</span> <%= lst["bathrooms_guess"] || "—" %></div>
+          <div><span class="text-gray-500">Size (sqft):</span> <%= lst["size_sqft"] || "—" %></div>
+          <div><span class="text-gray-500">Listed Price (AED):</span> <%= number_with_delimiter((lst["price_aed"] || 0).to_i) %></div>
+          <div><span class="text-gray-500">Listed Rent (AED/yr):</span> <%= number_with_delimiter((lst["rent_aed"] || 0).to_i) %></div>
+        </div>
+      </div>
+
+      <!-- Snapshot meta -->
+      <div class="rounded-xl border p-4">
+        <h3 class="text-sm font-semibold">Snapshot meta</h3>
+        <% if snap.present? %>
+          <div class="mt-2 text-sm space-y-1">
+            <div><span class="text-gray-500">Building (snapshot):</span> <%= snap["building"] %></div>
+            <div><span class="text-gray-500">Unit Type:</span> <%= snap["unit_type"] %></div>
+            <div><span class="text-gray-500">Snapshot date:</span> <%= snap["snapshot_on"] %></div>
+            <div><span class="text-gray-500">Sample size:</span> <%= snap["sample_size"] %></div>
+            <div><span class="text-gray-500">ADR avg:</span> AED <%= number_with_precision((snap["adr_avg"] || 0).to_f, precision: 2) %></div>
+            <div><span class="text-gray-500">Occupancy avg:</span> <%= number_with_precision((snap["occ_avg"] || 0).to_f, precision: 1) %>%</div>
+          </div>
+        <% else %>
+          <p class="mt-2 text-sm text-red-600">No snapshot data found for this building/unit type (fuzzy search tried).</p>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <%= link_to "New analysis", root_path, class: "px-3 py-2 rounded border" %>
+    </div>
+  </div>
+</div>
