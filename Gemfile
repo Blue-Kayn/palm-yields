@@ -23,7 +23,7 @@ gem "ferrum", "~> 0.14"
 
 gem "cuprite", "~> 0.15"
 
-gem "faraday", "~> 2.10"
+gem "faraday", "~> 2.14"
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
 
