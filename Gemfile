@@ -69,7 +69,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "httparty", "~> 0.23.1"
+gem "httparty", "~> 0.23.2"
 gem "nokogiri", "~> 1.18"
 gem "addressable", "~> 2.8"
 
